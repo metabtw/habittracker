@@ -1,103 +1,230 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import HabitCard from '@/components/HabitCard';
+import AddHabitModal from '@/components/AddHabitModal';
+import useLocalStorage from '@/hooks/useLocalStorage';
+import { Habit } from '@/types/habit';
+
+// Örnek veri
+const sampleHabits: Habit[] = [
+  {
+    id: '1',
+    name: 'Sabah Egzersizi',
+    category: 'Sağlık',
+    icon: '🏃‍♂️',
+    target: 'daily',
+    streak: 5,
+    completedDays: ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05'],
+    createdAt: new Date('2024-01-01'),
+  },
+  {
+    id: '2',
+    name: '20 Sayfa Kitap Oku',
+    category: 'Eğitim',
+    icon: '📚',
+    target: 'daily',
+    streak: 3,
+    completedDays: ['2024-01-03', '2024-01-04', '2024-01-05'],
+    createdAt: new Date('2024-01-01'),
+  },
+  {
+    id: '3',
+    name: '10 Dakika Meditasyon',
+    category: 'Sağlık',
+    icon: '🧘‍♀️',
+    target: 'daily',
+    streak: 7,
+    completedDays: ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05', '2024-01-06', '2024-01-07'],
+    createdAt: new Date('2024-01-01'),
+  },
+  {
+    id: '4',
+    name: '8 Bardak Su İç',
+    category: 'Sağlık',
+    icon: '💧',
+    target: 'daily',
+    streak: 6,
+    completedDays: ['2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05', '2024-01-06', '2024-01-07'],
+    createdAt: new Date('2024-01-01'),
+  },
+  {
+    id: '5',
+    name: 'Günlük Yazma',
+    category: 'Kişisel Gelişim',
+    icon: '📝',
+    target: 'daily',
+    streak: 2,
+    completedDays: ['2024-01-06', '2024-01-07'],
+    createdAt: new Date('2024-01-01'),
+  },
+  {
+    id: '6',
+    name: 'Dil Öğrenme',
+    category: 'Eğitim',
+    icon: '🌍',
+    target: 'daily',
+    streak: 4,
+    completedDays: ['2024-01-04', '2024-01-05', '2024-01-06', '2024-01-07'],
+    createdAt: new Date('2024-01-01'),
+  },
+];
+
+export default function Dashboard() {
+  const [habits, setHabits] = useLocalStorage<Habit[]>('habits', sampleHabits);
+  const [viewMode, setViewMode] = useState<'monthly' | 'weekly'>('monthly');
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const today = new Date().toISOString().split('T')[0];
+  const completedToday = habits.filter(habit => 
+    habit.completedDays.includes(today)
+  ).length;
+
+  const totalHabits = habits.length;
+  const completionRate = totalHabits > 0 ? Math.round((completedToday / totalHabits) * 100) : 0;
+
+  const toggleHabitCompletion = (habitId: string) => {
+    setHabits(prevHabits =>
+      prevHabits.map(habit => {
+        if (habit.id === habitId) {
+          const isCompletedToday = habit.completedDays.includes(today);
+          let newCompletedDays;
+          let newStreak = habit.streak;
+
+          if (isCompletedToday) {
+            // Remove today from completed days
+            newCompletedDays = habit.completedDays.filter(day => day !== today);
+            newStreak = Math.max(0, habit.streak - 1);
+          } else {
+            // Add today to completed days
+            newCompletedDays = [...habit.completedDays, today];
+            newStreak = habit.streak + 1;
+          }
+
+          return {
+            ...habit,
+            completedDays: newCompletedDays,
+            streak: newStreak,
+          };
+        }
+        return habit;
+      })
+    );
+  };
+
+  const addHabit = (habitData: Omit<Habit, 'id' | 'createdAt' | 'completedDays' | 'streak'>) => {
+    const newHabit: Habit = {
+      ...habitData,
+      id: Date.now().toString(),
+      createdAt: new Date(),
+      completedDays: [],
+      streak: 0,
+    };
+    
+    setHabits(prevHabits => [...prevHabits, newHabit]);
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Alışkanlık Takibi</h1>
+          <p className="text-white-600 mt-1">Günlük alışkanlıklarınızı takip edin ve ilerlemenizi görün</p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        
+        <button
+          onClick={() => setIsAddModalOpen(true)}
+          className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Yeni Alışkanlık</span>
+        </button>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-xl shadow-sm border">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Bugün Tamamlanan</p>
+              <p className="text-2xl font-bold text-green-600">{completedToday}/{totalHabits}</p>
+            </div>
+            <div className="text-3xl">✅</div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-sm border">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Başarı Oranı</p>
+              <p className="text-2xl font-bold text-blue-600">%{completionRate}</p>
+            </div>
+            <div className="text-3xl">📊</div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-sm border">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">En Uzun Streak</p>
+              <p className="text-2xl font-bold text-orange-600">
+                {Math.max(...habits.map(h => h.streak))} gün
+              </p>
+            </div>
+            <div className="text-3xl">🔥</div>
+          </div>
+        </div>
+      </div>
+
+      {/* View Mode Toggle */}
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-semibold text-white-900">Alışkanlıklarım</h2>
+        <div className="flex bg-gray-100 rounded-lg p-1">
+          <button
+            onClick={() => setViewMode('monthly')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              viewMode === 'monthly'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Aylık
+          </button>
+          <button
+            onClick={() => setViewMode('weekly')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              viewMode === 'weekly'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Haftalık
+          </button>
+        </div>
+      </div>
+
+      {/* Habits Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {habits.map((habit) => (
+          <HabitCard
+            key={habit.id}
+            habit={habit}
+            onToggle={() => toggleHabitCompletion(habit.id)}
+            isCompletedToday={habit.completedDays.includes(today)}
+            viewMode={viewMode}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        ))}
+      </div>
+
+      {/* Add Habit Modal */}
+      <AddHabitModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onAddHabit={addHabit}
+      />
     </div>
   );
 }
